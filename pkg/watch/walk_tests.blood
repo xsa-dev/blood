@@ -812,3 +812,45 @@ test "pending recovery gates ready events until handles can be replaced" {
         assert has_event(next_events(mut w)?, "$root/new/after", .Create)
     }
 }
+
+@target(os: "linux")
+test "new directory reports children created before recursive watches attach" {
+    provide { WatchHost } {
+        let (tmp, root) = temp_root()?
+        defer tmp.close_quiet()
+        let cfg = Config.new()
+        cfg.coalesce_ms = 0
+        let w = Watch.open(move cfg)?
+        defer w.close()
+        let id = w.attach(root) ?? 0
+        assert id != 0
+        std.os.mkdir_all("$root/new/deep")?
+        create_file("$root/new/deep/early")?
+        let batch = next_events(mut w)?
+        assert has_event(batch, "$root/new", .Create)
+        drain_overflow(mut w, id)
+        create_file("$root/new/deep/late")?
+        assert has_event(next_events(mut w)?, "$root/new/deep/late", .Create)
+        std.sys.Fs.create_dir("$root/empty")?
+        assert has_event(next_events(mut w)?, "$root/empty", .Create)
+        assert w.core.overflows.len() == 0
+        std.sys.Fs.create_dir("$root/flat")?
+        create_file("$root/flat/early")?
+        assert has_event(next_events(mut w)?, "$root/flat", .Create)
+        drain_overflow(mut w, id)
+        let (outside, src) = temp_root()?
+        defer outside.close_quiet()
+        std.sys.Fs.create_dir("$src/incoming")?
+        create_file("$src/incoming/file")?
+        std.os.rename("$src/incoming", "$root/incoming")?
+        assert has_event(next_events(mut w)?, "$root/incoming", .Create)
+        drain_overflow(mut w, id)
+        std.os.mkdir_all("$src/tree/child")?
+        create_file("$src/tree/child/early")?
+        std.os.rename("$src/tree", "$root/tree")?
+        assert has_event(next_events(mut w)?, "$root/tree", .Create)
+        drain_overflow(mut w, id)
+        create_file("$root/tree/child/late")?
+        assert has_event(next_events(mut w)?, "$root/tree/child/late", .Create)
+    }
+}
