@@ -254,6 +254,9 @@ priv fn item_fn(mut c: ParseCursor, mut tree: Surface, move name: str, lo: u32, 
     let ptr_params = ps.ptr_params
     let params = ps.params
     let ret = type_ret(mut c, mut tree)?
+    if at_punct(c, .LBracket) && ret is .Some(ty) && tree.types[ty.index()].kind is SurfaceTypeKind.Path {
+        fail parse_gap(peek_lo(c), "generic arguments use `<...>`, not `[...]`, e.g. `Map<str, str>`")
+    }
     let from_at = peek_lo(c)
     let from_clause = item_from(mut c)?
     let forwards = !(owner is ItemOwner.Service || owner is ItemOwner.Trait || is_extern) && item_forwards_fails(tree, params)
