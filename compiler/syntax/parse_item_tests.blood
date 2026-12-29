@@ -37,6 +37,12 @@ test "item fn keeps binder modes and return type" {
     assert match t.items[0].kind { SurfaceItemKind.Fn { params, ret, body, .. } => params.len() == 3 && params[0].binder is Binder.View && params[1].binder is Binder.Move && params[2].binder is Binder.Mut && ret is Option.Some(value) && value.index() == 3 && t.exprs[body.index()].kind is SurfaceExprKind.Block, _ => false }
 }
 
+test "item fn points square-bracket generic arguments at angle brackets" {
+    assert parse_refused_saying("fn make() -> Map[String, String] { Map.new() }", 16, "generic arguments use `<...>`, not `[...]`, e.g. `Map<str, str>`")?
+    let _ = item_fixture("fn make() -> Map<str, str> { Map.new() }")?
+    let _ = item_fixture("fn bytes() -> [u8] { [] }")?
+}
+
 test "item const keeps initializer and type ids" {
     let t = item_fixture("const N: u32 = 12;")?
     assert match t.items[0].kind { SurfaceItemKind.Const { ty, value } => ty.index() == 0 && t.exprs[value.index()].kind is SurfaceExprKind.Lit, _ => false }
