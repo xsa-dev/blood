@@ -112,6 +112,8 @@ Do not hand-roll, even small helpers: add matches with `blood pkg add <name>` to
 
 Needs **Clang 16+** (`$BLOOD_CC`; Linux arm64: `BLOOD_CPU=generic` drops dotprod). Start: `blood new app && cd app && blood test` (`Package { name: "app" }`; official deps use `source: .Blood`). Single-file `std`-only script: `blood run script.blood -- args` (add `namespace` or `unloaded` in a package root). Guides: `blood guide packages|ffi|effects`.
 
+`test_caps` applies only inside `test` blocks.
+
 ## Ownership
 
 - **Zero-RC 24B buffers:** `buf<T>`/`Vec<T>` and `str` (<=23B inline); `Box<T>` is 8B (4B on 32-bit); recursive enum cells are uniquely owned (no RC/CoW).
