@@ -80,8 +80,9 @@ Option<T> & Result<T,E> (try { f()? } catch { E{..}=>.. }; try f()->Result<T,E>)
   .Some(v)/.None o??fb let .Some(v)=o else{..} .is_some()->bool .is_none()->bool
   move o: .unwrap_or(move fb:T)->T .map((move T)->U fails E)->Option<U> fails E
   Result: ? propagates .is_ok()->bool .is_err()->bool | move r: .ok()->Option<T> .err()->Option<E>
-std.sys.Fs (needs { std.sys.Fs }; in Host; all fail { std.sys.IoError }):
-  read_text(str)->str fails { std.sys.IoError, Malformed } read(str)->Vec<u8> write(str,Vec<u8>) std.sys.write_text(str,str)
+std.sys.write_text(str,str) needs { std.sys.Fs } fails { std.sys.IoError }
+std.sys.Fs (Host; IoError):
+  read_text(str)->str fails { std.sys.IoError, Malformed } read(str)->Vec<u8> write(str,Vec<u8>)
   list(str)->Vec<std.sys.DirEntry> exists(str)->bool make_dir_all(str) open(str,std.sys.OpenHow)->std.os.Fd close(move fd:std.os.Fd)
 std.sys.Stdio/Env/Process (in Host) | std.os (Libc NOT in Host):
   Stdio: eprintln(str) | fails { std.sys.IoError }: read_in(mut std.bytes.Bytes)->u64 (0=EOF) write_out([u8])
