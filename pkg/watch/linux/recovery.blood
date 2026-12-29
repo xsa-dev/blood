@@ -391,6 +391,7 @@ priv fn LinuxWatch.clear_overflow_transient(mut lw: LinuxWatch) {
     lw.parked_evs.clear()
     lw.parked_names.clear()
     lw.landed.clear()
+    lw.moved_roots.clear()
     lw.deferred_new.clear()
     clear_reconcile(mut lw)
     clear_from_reconcile(mut lw)

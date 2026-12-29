@@ -64,6 +64,10 @@ let over: Vec<watch.Overflow> = []
 while true {
     let n: u64 = w.next_batch(mut batch, 1000)?
     let _ = w.take_overflow(mut over)
+    for report in over {
+        // Rescan the application state for report.root_id, even when n == 0.
+    }
+    over.clear()
     for e in batch {
         // e.path, e.kind is Create | Update | Delete
     }

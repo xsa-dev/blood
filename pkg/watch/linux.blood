@@ -352,6 +352,8 @@ pub struct LinuxWatch {
     priv parked_names: std.bytes.Bytes,
     /// Records moved into a slot during the current batch, for exchange disambiguation.
     priv landed: Vec<Landed>,
+    /// Roots retired by MOVE_SELF before their arrival under a peer in this batch.
+    priv moved_roots: Vec<std.sys.FileId> = [],
     /// Raw unread tail held across chunk boundaries within a batch when an `IN_MOVED_FROM|IN_ISDIR`
     /// cannot be disambiguated without seeing its following `IN_MOVE_SELF` or next `IN_MOVED_FROM`.
     priv ambig_buf: std.bytes.Bytes,

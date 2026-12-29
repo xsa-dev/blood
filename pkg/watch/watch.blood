@@ -17,8 +17,8 @@ pub struct Event {
     pub kind: Kind,
 }
 
-/// Emitted once per root after the kernel dropped events (or a watched root was moved). The
-/// consumer must rescan the root because dropped events cannot be replayed.
+/// Rescan this root because changes may have been missed. On Linux this includes finding
+/// children when first watching a created or moved-in directory: inotify cannot replay their creation.
 @derive(Copy)
 pub struct Overflow {
     pub root_id: u32,

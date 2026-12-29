@@ -762,6 +762,7 @@ priv fn after_batch(mut lw: LinuxWatch, mut core: Core) needs { std.sys.Fs, std.
     clear_from_reconcile(mut lw)
     clear_inner_untracked(mut lw)
     clear_pruned_wds(mut lw)
+    lw.moved_roots.clear()
     if had_ambig { reset_blind_overflowed(mut lw) } else { clear_blind_roots(mut lw) }
     let _ = flush_deferred_new(mut lw, mut core, ForeignRootPolicy.Allow)
     if lw.need_overflow {

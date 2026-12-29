@@ -595,5 +595,44 @@ priv fn new_dir_inner(
     let mode: WalkMode = if reused_moving || reused_moving_out || shared_foreign || direct_confirmed { WalkMode.Reconcile } else { WalkMode.NewSubtree }
     let added: u64 = grow_tree(mut lw, mut core, pub_root, slab_root, id, child_depth, mode, mut protected)
     if direct_confirmed && added > 0u64 { mark_root_blind(mut lw, slab_root, true) }
+    // A fresh inotify watch cannot replay earlier child creates. A populated directory
+    // can also contain moved-in entries, so request a rescan rather than invent events.
+    if mode is .NewSubtree && created && !lw.need_overflow && lw.dirs.is_live(id) {
+        let populated = if (from_create && added > 0) || !lw.dirs.write_path(id, mut lw.scratch) {
+            true
+        } else {
+            try {
+                let path = lw.scratch.to_str_range(0, lw.scratch.len())?
+                let listing = std.sys.Fs.list_lossless(path)?
+                listing.invalid.len() > 0 || has_unwatched_entries(lw, from_create, listing.entries)
+            } catch {
+                std.Malformed { .. } => true,
+                std.sys.IoError { .. } => true,
+            }
+        }
+        if populated { push_root_blind_overflow(mut lw, mut core, slab_root) }
+    }
     .Some(id)
+}
+
+/// A moved subtree can consist entirely of already attached peers whose old paths
+/// are stale. Compare identities, since their watch descriptors may be in transit.
+priv fn has_unwatched_entries(lw: LinuxWatch, from_create: bool, entries: [std.sys.DirEntry]) -> bool needs { std.sys.Fs } {
+    if entries.len == 0 { return false }
+    if from_create { return true }
+    if lw.moved_roots.len() > 0 && path_file_id(lw.scratch.view_of()) is .Some(fid) {
+        for moved in lw.moved_roots {
+            if file_id_eq(fid, moved) { return false }
+        }
+    }
+    for entry in entries {
+        if !(entry.kind is .Dir) { return true }
+        let child = join_path_bytes(lw.scratch.view_of(), entry.name)
+        let .Some(fid) = path_file_id(child.view_of()) else { return true }
+        let covered = for root in lw.roots {
+            if root.file_id is .Some(peer) && file_id_eq(fid, peer) { break true }
+        } else { false }
+        if !covered { return true }
+    }
+    false
 }

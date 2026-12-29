@@ -129,6 +129,9 @@ priv fn LinuxWatch.handle_dir_in(
         if (mask & IN_ATTRIB) != 0u32 { emit_self(mut lw, mut core, dir, Kind.Update) }
         if (mask & (IN_DELETE_SELF | IN_UNMOUNT)) != 0u32 { emit_self(mut lw, mut core, dir, Kind.Delete) }
         if (mask & IN_MOVE_SELF) != 0u32 && dir == slab_root {
+            if root_index_of_slab(lw, slab_root) is .Some(i) && lw.roots[i].file_id is .Some(fid) {
+                lw.moved_roots.push(fid)
+            }
             core.push_overflow(pub_root)
             let wds_before: u64 = lw.dirs.wds.len()
             drop_subtree_in(mut lw, slab_root, pub_root)
