@@ -2,6 +2,20 @@
 /// `elf64.x86_isa_needed` absent-vs-malformed note classification.
 namespace binfmt
 
+test "elf64 validates audit and filter dependencies alongside DT_NEEDED" {
+    for tag in [DT_AUDIT, DT_DEPAUDIT, DT_FILTER, DT_AUXILIARY] {
+        let bytes = elf_fixture(false)
+        patch_text(mut bytes, 0x230, "libextra.so\0")
+        put_dyn(mut bytes, 0x1B0, tag, 0x30)
+        let file = elf_ok(bytes.view_of())?
+        let info = dynamic_info(bytes.view_of(), file) ?? (fail TestError.Bad)
+        assert info.needed.len() == 2
+        assert info.needed[0] == "libc.so.6" && info.needed[1] == "libextra.so"
+        put_dyn(mut bytes, 0x1B0, tag, 0x40)
+        assert dynamic_info(bytes.view_of(), file) is .None
+    }
+}
+
 /// `dynamic_info` refuses any unresolvable `DT_NEEDED` entry instead of returning a partial list,
 /// while still accepting a dynamic table with no `DT_NEEDED` and no `DT_STRTAB`.
 test "elf64 dynamic_info fails closed on any unresolvable DT_NEEDED" {

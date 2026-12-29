@@ -41,6 +41,12 @@ pub const PT_GNU_PROPERTY: u32 = 0x6474_E553
 
 /// `DT_NEEDED`: a needed shared object name (a string-table offset).
 pub const DT_NEEDED: i64 = 1
+/// Audit libraries for dependencies and for the object itself.
+pub const DT_DEPAUDIT: i64 = 0x6fff_fefb
+pub const DT_AUDIT: i64 = 0x6fff_fefc
+/// Objects supplying auxiliary or filtered symbols.
+pub const DT_AUXILIARY: i64 = 0x7fff_fffd
+pub const DT_FILTER: i64 = 0x7fff_ffff
 /// `DT_STRTAB`: the dynamic string table's virtual address.
 pub const DT_STRTAB: i64 = 5
 /// `DT_STRSZ`: the size in bytes of the dynamic string table.
@@ -142,9 +148,10 @@ pub struct Elf64File {
     pub shdrs: Vec<Shdr>
 }
 
-/// The facts the dynamic gate reads: every `DT_NEEDED` name, `DT_SONAME`, and whether a
+/// The facts the dynamic gate reads: loader dependencies, `DT_SONAME`, and whether a
 /// `DT_RELR` table is present.
 pub struct DynamicInfo {
+    /// Raw strings in table order from DT_NEEDED, DT_AUDIT, DT_DEPAUDIT, DT_AUXILIARY and DT_FILTER.
     pub needed: Vec<str>
     pub soname: Option<str>
     pub has_relr: bool
@@ -552,7 +559,7 @@ priv fn elf64_dynamic_tags(bytes: [u8], file: Elf64File, max_bytes: u64) -> Opti
         } else if tag == DT_SONAME {
             if soname_off is .Some { return .None }
             soname_off = .Some(val)
-        } else if tag == DT_NEEDED {
+        } else if tag == DT_NEEDED || tag == DT_AUDIT || tag == DT_DEPAUDIT || tag == DT_FILTER || tag == DT_AUXILIARY {
             if needed_offsets.len() >= MAX_ELF_NEEDED { return .None }
             needed_offsets.push(val)
         } else if tag == DT_RELR {
@@ -574,7 +581,7 @@ priv fn elf64_dynamic_tags(bytes: [u8], file: Elf64File, max_bytes: u64) -> Opti
     .Some(Elf64DynTags { strtab_vaddr, strtab_sz, soname_off, needed_offsets, has_relr, relr_size, symtab_vaddr, syment, gnu_hash_vaddr, versym_vaddr, dup_sym_tag })
 }
 
-/// The dynamic linking facts: `DT_NEEDED` names, `DT_SONAME`, and the `DT_RELR` presence gate, or
+/// The dynamic linking facts: loader dependencies, `DT_SONAME`, and the `DT_RELR` presence gate, or
 /// `None` when a `PT_LOAD` or the single `PT_DYNAMIC` table fails validation, lacks `DT_NULL`,
 /// repeats `DT_STRTAB`/`DT_STRSZ`/`DT_SONAME`, or any name cannot be resolved.
 pub fn dynamic_info(bytes: [u8], file: Elf64File) -> Option<DynamicInfo> {

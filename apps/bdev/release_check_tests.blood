@@ -667,6 +667,18 @@ priv fn raw_tar_gz_asset(path: str, link: bool) -> Vec<u8> fails { tar.Error } {
     std.compress.gzip.compress(plain.view_of())
 }
 
+test "the ELF dependency gate checks audit and filter libraries" {
+    let code: [u8; 2] = [0x90u8, 0xC3u8]
+    for tag in [0x6fff_fefcu64, 0x6fff_fefbu64, 0x7fff_ffffu64, 0x7fff_fffdu64] {
+        let asset = elf_asset(false, "GLIBC_2.34", true, code)
+        put64(mut asset, 0x1B0, tag)
+        put64(mut asset, 0x1B8, 0x30)
+        put_text(mut asset, 0x230, "libextra.so\0")
+        let report = bgrep_report(asset.view_of(), "linux-x86_64")
+        assert_refused_detail(report, CheckTag.Deps, "libextra.so")
+    }
+}
+
 test "a static ELF passes and one foreign DT_NEEDED among allowed ones is refused" {
     let code: [u8; 2] = [0x90u8, 0xC3u8]
     // Static: drop PT_DYNAMIC, so `needed` is empty and the empty list must be allowed.
